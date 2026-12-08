@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Suppliers - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Supplier Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form class="d-flex gap-2" method="GET">
+        <input type="text" name="search" value="{{ search }}" class="form-control form-control-sm" placeholder="Search supplier or company...">
+        <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+    {% if session.get('role') == 'admin' %}
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Supplier
+    </button>
+    {% endif %}
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Supplier Name</th>
+                    <th>Company</th>
+                    <th>Mobile</th>
+                    <th>GSTIN</th>
+                    <th>Total Purchased</th>
+                    <th>Pending Payment</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for s in suppliers %}
+                <tr>
+                    <td class="fw-semibold">{{ s.supplier_name }}</td>
+                    <td>{{ s.company_name or '-' }}</td>
+                    <td>{{ s.phone }}</td>
+                    <td class="small">{{ s.gst_number or '-' }}</td>
+                    <td>₹{{ "%.2f"|format(s.total_purchased) }}</td>
+                    <td>
+                        {% if s.pending_payment > 0 %}
+                        <span class="badge bg-warning text-dark">₹{{ "%.2f"|format(s.pending_payment) }}</span>
+                        {% else %}
+                        <span class="badge bg-success">Paid</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('suppliers.view', supplier_id=s.supplier_id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-eye"></i></a>
+                        {% if session.get('role') == 'admin' %}
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editSup{{ s.supplier_id }}"><i class="bi bi-pencil"></i></button>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% if session.get('role') == 'admin' %}
+                <div class="modal fade" id="editSup{{ s.supplier_id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form method="POST" action="{{ url_for('suppliers.edit', supplier_id=s.supplier_id) }}" class="modal-content">
+                            <div class="modal-header"><h6 class="modal-title">Edit Supplier</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <div class="mb-2"><label class="form-label">Supplier Name *</label><input type="text" name="supplier_name" value="{{ s.supplier_name }}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label">Company Name</label><input type="text" name="company_name" value="{{ s.company_name or '' }}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label">Phone *</label><input type="text" name="phone" value="{{ s.phone }}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label">Email</label><input type="email" name="email" value="{{ s.email or '' }}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label">GST Number</label><input type="text" name="gst_number" value="{{ s.gst_number or '' }}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2">{{ s.address or '' }}</textarea></div>
+                            </div>
+                            <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Update</button></div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No suppliers found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if session.get('role') == 'admin' %}
+<div class="modal fade" id="addSupplierModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('suppliers.add') }}" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Add New Supplier</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Supplier Name *</label><input type="text" name="supplier_name" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Company Name</label><input type="text" name="company_name" class="form-control"></div>
+                <div class="mb-2"><label class="form-label">Mobile Number *</label><input type="text" name="phone" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Email</label><input type="email" name="email" class="form-control"></div>
+                <div class="mb-2"><label class="form-label">GST Number</label><input type="text" name="gst_number" class="form-control"></div>
+                <div class="mb-2"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Save Supplier</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

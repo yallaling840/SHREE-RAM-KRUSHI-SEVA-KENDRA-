@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Purchases - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Purchase Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form class="d-flex gap-2" method="GET">
+        <input type="text" name="search" value="{{ search }}" class="form-control form-control-sm" placeholder="Search invoice or supplier...">
+        <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('purchases.add') }}" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i> Record New Purchase</a>
+    {% endif %}
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Date</th>
+                    <th>Supplier</th>
+                    <th>Total Amount</th>
+                    <th>Paid</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in purchases %}
+                <tr>
+                    <td class="fw-semibold">{{ p.invoice_number }}</td>
+                    <td>{{ p.purchase_date }}</td>
+                    <td>{{ p.supplier_name }} <small class="text-muted">{{ p.company_name or '' }}</small></td>
+                    <td class="fw-bold">₹{{ "%.2f"|format(p.total_amount) }}</td>
+                    <td>₹{{ "%.2f"|format(p.paid_amount) }}</td>
+                    <td><span class="badge {% if p.payment_status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ p.payment_status }}</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('purchases.view', purchase_id=p.purchase_id) }}" class="btn btn-sm btn-outline-success">View</a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No purchase entries recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "farmer/base_farmer.html" %}
+{% block title %}My Cart - {{ shop_settings.shop_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="fw-bold text-success mb-0"><i class="bi bi-cart3 me-2"></i>My Shopping Cart</h5>
+    <a href="{{ url_for('farmer.products') }}" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Continue Shopping
+    </a>
+</div>
+
+{% if cart_items %}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card p-3">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Price</th>
+                            <th>Quantity</th>
+                            <th>GST</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for item in cart_items %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img src="{{ url_for('static', filename=item.product.image_path or 'images/products/default_product.png') }}" alt="{{ item.product.product_name }}" class="rounded border" style="width:44px;height:44px;object-fit:contain;background:#f8fbf9;">
+                                    <div>
+                                        <div class="fw-semibold">{{ item.product.product_name }}</div>
+                                        <small class="text-muted">{{ item.product.company_name or '' }} (Avail: {{ item.saleable }} {{ item.product.unit }})</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>₹{{ "%.2f"|format(item.product.selling_price) }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('farmer.cart_update') }}" class="d-flex gap-1 align-items-center">
+                                    <input type="hidden" name="product_id" value="{{ item.product.product_id }}">
+                                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.saleable }}" class="form-control form-control-sm" style="width: 70px;">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm" title="Update"><i class="bi bi-arrow-repeat"></i></button>
+                                </form>
+                            </td>
+                            <td class="small">{{ "%.1f"|format(item.product.gst_rate) }}%</td>
+                            <td class="fw-bold">₹{{ "%.2f"|format(item.line_sub) }}</td>
+                            <td class="text-end">
+                                <form method="POST" action="{{ url_for('farmer.cart_remove', product_id=item.product.product_id) }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">Order Summary &amp; Checkout</h6>
+            <div class="bg-light p-3 rounded mb-3 small">
+                <div class="d-flex justify-content-between mb-1"><span>Subtotal:</span><strong>₹{{ "%.2f"|format(subtotal) }}</strong></div>
+                <div class="d-flex justify-content-between mb-1"><span>GST Tax:</span><strong>₹{{ "%.2f"|format(total_tax) }}</strong></div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between fs-5 fw-bold text-success">
+                    <span>Grand Total:</span><span>₹{{ "%.2f"|format(grand_total) }}</span>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('farmer.checkout') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Payment Method</label>
+                    <select name="payment_method" class="form-select form-select-sm">
+                        <option value="Cash on Delivery">Cash on Delivery / Pickup</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Credit / Udhar">Credit / Udhar (Pay Later)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Delivery / Pickup Notes</label>
+                    <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="e.g. Deliver to Annigeri or I will pick up at shop"></textarea>
+                </div>
+                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                    <i class="bi bi-bag-check me-1"></i> Place Order &amp; Generate Bill
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card p-5 text-center">
+    <i class="bi bi-cart-x fs-1 text-muted mb-2"></i>
+    <h6 class="text-muted">Your cart is empty.</h6>
+    <div class="mt-2">
+        <a href="{{ url_for('farmer.products') }}" class="btn btn-success btn-sm">Browse Products</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

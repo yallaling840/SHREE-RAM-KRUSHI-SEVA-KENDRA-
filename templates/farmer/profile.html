@@ -1,0 +1,54 @@
+{% extends "farmer/base_farmer.html" %}
+{% block title %}My Profile - {{ shop_settings.shop_name }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">Farmer Profile Details</h6>
+            <form method="POST">
+                <input type="hidden" name="action" value="update_profile">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Full Name *</label>
+                    <input type="text" name="customer_name" value="{{ customer.customer_name if customer else session.get('full_name') }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Mobile Number *</label>
+                    <input type="text" name="phone" value="{{ customer.phone if customer else '' }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Village</label>
+                    <input type="text" name="village" value="{{ customer.village if customer else '' }}" class="form-control form-control-sm">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Address</label>
+                    <textarea name="address" class="form-control form-control-sm" rows="2">{{ customer.address if customer else '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-success btn-sm">Update Profile</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">Change Password</h6>
+            <form method="POST">
+                <input type="hidden" name="action" value="change_password">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Current Password</label>
+                    <input type="password" name="current_password" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">New Password</label>
+                    <input type="password" name="new_password" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control form-control-sm" required>
+                </div>
+                <button type="submit" class="btn btn-outline-success btn-sm">Change Password</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

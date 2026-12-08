@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}New Sale / Billing - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}New Sale &amp; Billing (POS){% endblock %}
+
+{% block content %}
+<form method="POST" id="saleForm">
+    <input type="hidden" name="items_json" id="itemsJson">
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card p-3 mb-3">
+                <h6 class="fw-bold mb-3">Select Agricultural Products</h6>
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Product</label>
+                        <select id="prodSelect" class="form-select form-select-sm">
+                            <option value="">-- Choose Product --</option>
+                            {% for p in products %}
+                            <option value="{{ p.product_id }}"
+                                    data-name="{{ p.product_name }}"
+                                    data-price="{{ p.selling_price }}"
+                                    data-gst="{{ p.gst_rate }}"
+                                    data-stock="{{ p.saleable_quantity }}"
+                                    data-unit="{{ p.unit }}">
+                                {{ p.product_name }} — ₹{{ "%.2f"|format(p.selling_price) }} (Stock: {{ p.saleable_quantity }} {{ p.unit }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold">Qty</label>
+                        <input type="number" id="prodQty" class="form-control form-control-sm" value="1" min="1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Price (₹)</label>
+                        <input type="number" step="0.01" id="prodPrice" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="addBtn" class="btn btn-success btn-sm w-100"><i class="bi bi-plus-lg"></i> Add</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>GST</th><th>Subtotal</th><th></th></tr></thead>
+                        <tbody id="cartBody">
+                            <tr><td colspan="6" class="text-center text-muted py-3">Cart is empty. Add products above.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3">
+                <h6 class="fw-bold mb-3">Customer &amp; Payment Details</h6>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Invoice Number</label>
+                    <input type="text" name="invoice_number" value="{{ next_invoice }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Customer / Farmer *</label>
+                    <select name="customer_id" class="form-select form-select-sm" required>
+                        <option value="">-- Select Farmer --</option>
+                        {% for c in customers %}
+                        <option value="{{ c.customer_id }}">{{ c.customer_name }} ({{ c.phone }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Payment Method</label>
+                    <select name="payment_method" id="paymentMethod" class="form-select form-select-sm">
+                        <option value="Cash">Cash</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Card">Card</option>
+                        <option value="Credit / Udhar">Credit / Udhar</option>
+                    </select>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Discount (₹)</label>
+                        <input type="number" step="0.01" name="discount" id="discountInput" value="0.00" min="0" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Amount Paid (₹)</label>
+                        <input type="number" step="0.01" name="paid_amount" id="paidInput" class="form-control form-control-sm" placeholder="Auto">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional remarks">
+                </div>
+
+                <div class="bg-light p-3 rounded mb-3 small">
+                    <div class="d-flex justify-content-between mb-1"><span>Subtotal:</span><strong id="subDisplay">₹0.00</strong></div>
+                    <div class="d-flex justify-content-between mb-1"><span>Discount:</span><strong id="discDisplay">₹0.00</strong></div>
+                    <div class="d-flex justify-content-between mb-1"><span>GST Tax:</span><strong id="taxDisplay">₹0.00</strong></div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between fs-5 fw-bold text-success">
+                        <span>Grand Total:</span><span id="grandDisplay">₹0.00</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">
+                    <i class="bi bi-receipt me-1"></i> Generate Invoice &amp; Save Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const cart = [];
+const prodSelect = document.getElementById('prodSelect');
+const prodPrice = document.getElementById('prodPrice');
+const discountInput = document.getElementById('discountInput');
+const paymentMethod = document.getElementById('paymentMethod');
+const paidInput = document.getElementById('paidInput');
+
+prodSelect.addEventListener('change', function () {
+    const opt = prodSelect.options[prodSelect.selectedIndex];
+    prodPrice.value = opt.dataset.price || '';
+});
+
+function updateTotals() {
+    let sub = 0, tax = 0;
+    cart.forEach(it => {
+        const lineSub = it.quantity * it.selling_price;
+        const lineTax = lineSub * (it.gst_rate / 100);
+        sub += lineSub;
+        tax += lineTax;
+    });
+    const disc = Math.min(parseFloat(discountInput.value) || 0, sub);
+    const grand = Math.max(0, sub - disc + tax);
+
+    document.getElementById('subDisplay').textContent = '₹' + sub.toFixed(2);
+    document.getElementById('discDisplay').textContent = '₹' + disc.toFixed(2);
+    document.getElementById('taxDisplay').textContent = '₹' + tax.toFixed(2);
+    document.getElementById('grandDisplay').textContent = '₹' + grand.toFixed(2);
+
+    if (paymentMethod.value === 'Credit / Udhar') {
+        if (!paidInput.dataset.manual) paidInput.value = '0.00';
+    } else if (!paidInput.dataset.manual) {
+        paidInput.value = grand.toFixed(2);
+    }
+}
+
+paidInput.addEventListener('input', () => { paidInput.dataset.manual = '1'; });
+paymentMethod.addEventListener('change', () => { delete paidInput.dataset.manual; updateTotals(); });
+discountInput.addEventListener('input', updateTotals);
+
+function renderCart() {
+    const tbody = document.getElementById('cartBody');
+    if (cart.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Cart is empty. Add products above.</td></tr>';
+        updateTotals();
+        return;
+    }
+    tbody.innerHTML = cart.map((it, idx) => {
+        const lineSub = it.quantity * it.selling_price;
+        return `<tr>
+            <td class="fw-semibold">${it.name}</td>
+            <td>₹${it.selling_price.toFixed(2)}</td>
+            <td>${it.quantity} ${it.unit}</td>
+            <td>${it.gst_rate}%</td>
+            <td class="fw-semibold">₹${lineSub.toFixed(2)}</td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeCart(${idx})"><i class="bi bi-trash"></i></button></td>
+        </tr>`;
+    }).join('');
+    updateTotals();
+}
+
+window.removeCart = function(idx) {
+    cart.splice(idx, 1);
+    renderCart();
+};
+
+document.getElementById('addBtn').addEventListener('click', function () {
+    const pid = prodSelect.value;
+    if (!pid) return alert('Please select a product.');
+    const opt = prodSelect.options[prodSelect.selectedIndex];
+    const qty = parseInt(document.getElementById('prodQty').value, 10);
+    const price = parseFloat(prodPrice.value);
+    const maxStock = parseInt(opt.dataset.stock, 10);
+
+    if (!qty || qty <= 0 || isNaN(price)) return alert('Enter valid quantity and price.');
+
+    const existing = cart.find(i => i.product_id === parseInt(pid, 10));
+    const totalRequested = qty + (existing ? existing.quantity : 0);
+    if (totalRequested > maxStock) {
+        return alert(`Insufficient non-expired stock! Available: ${maxStock}`);
+    }
+
+    if (existing) {
+        existing.quantity += qty;
+        existing.selling_price = price;
+    } else {
+        cart.push({
+            product_id: parseInt(pid, 10),
+            name: opt.dataset.name,
+            unit: opt.dataset.unit,
+            quantity: qty,
+            selling_price: price,
+            gst_rate: parseFloat(opt.dataset.gst || '0')
+        });
+    }
+    renderCart();
+});
+
+document.getElementById('saleForm').addEventListener('submit', function (e) {
+    if (cart.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one product to the bill.');
+        return;
+    }
+    document.getElementById('itemsJson').value = JSON.stringify(cart);
+});
+</script>
+{% endblock %}

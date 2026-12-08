@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Profile & Settings - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Shop Profile, Settings &amp; User Accounts{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-4 mb-3">
+            <h6 class="fw-bold mb-3">Shop &amp; Invoice Configuration</h6>
+            <form method="POST">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Shop Name</label>
+                        <input type="text" name="shop_name" value="{{ settings.shop_name }}" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Tagline</label>
+                        <input type="text" name="tagline" value="{{ settings.tagline or '' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Phone</label>
+                        <input type="text" name="phone" value="{{ settings.phone or '' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email</label>
+                        <input type="email" name="email" value="{{ settings.email or '' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">GSTIN</label>
+                        <input type="text" name="gst_number" value="{{ settings.gst_number or '' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Invoice Prefix</label>
+                        <input type="text" name="invoice_prefix" value="{{ settings.invoice_prefix or 'SDK' }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Expiry Alert (Days)</label>
+                        <input type="number" name="expiry_alert_days" value="{{ settings.expiry_alert_days or 30 }}" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Shop Address</label>
+                        <textarea name="address" class="form-control form-control-sm" rows="2">{{ settings.address or '' }}</textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success btn-sm mt-3">Save Shop Settings</button>
+            </form>
+        </div>
+
+        {% if session.get('role') == 'admin' %}
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">System Users (Admin &amp; Staff)</h6>
+                <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-person-plus me-1"></i> Add User</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                    <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td class="fw-semibold">{{ u.username }}</td>
+                            <td>{{ u.full_name }}</td>
+                            <td><span class="badge bg-light text-dark border text-uppercase">{{ u.role }}</span></td>
+                            <td><span class="badge {% if u.is_active %}bg-success{% else %}bg-secondary{% endif %}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+                            <td class="text-end">
+                                {% if u.user_id != session.get('user_id') %}
+                                <form method="POST" action="{{ url_for('settings.toggle_user', user_id=u.user_id) }}" class="d-inline">
+                                    <button class="btn btn-sm btn-outline-secondary">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h6 class="fw-bold mb-3">Change Your Password</h6>
+            <form method="POST" action="{{ url_for('auth.change_password') }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Current Password</label>
+                    <input type="password" name="current_password" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">New Password (min 6 chars)</label>
+                    <input type="password" name="new_password" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control form-control-sm" required>
+                </div>
+                <button type="submit" class="btn btn-outline-success btn-sm">Update Password</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if session.get('role') == 'admin' %}
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('settings.add_user') }}" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Add Staff / Admin User</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Username *</label><input type="text" name="username" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Full Name *</label><input type="text" name="full_name" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Password *</label><input type="password" name="password" class="form-control" required></div>
+                <div class="mb-2">
+                    <label class="form-label">Role</label>
+                    <select name="role" class="form-select">
+                        <option value="staff">Staff</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="mb-2"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control"></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Create User</button></div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

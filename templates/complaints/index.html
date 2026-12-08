@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Farmer Complaints - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Farmer Complaints &amp; Inquiries{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="btn-group btn-group-sm">
+        {% for st in ['All', 'Open', 'In Progress', 'Resolved'] %}
+        <a href="{{ url_for('complaints.index', status=st) }}" class="btn {% if status_filter == st %}btn-success{% else %}btn-outline-success{% endif %}">{{ st }}</a>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Farmer</th>
+                    <th>Category</th>
+                    <th>Subject &amp; Message</th>
+                    <th>Status</th>
+                    <th>Reply / Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for cp in complaints %}
+                <tr>
+                    <td>#{{ cp.complaint_id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ cp.customer_name }}</div>
+                        <div class="small text-muted">{{ cp.phone }} ({{ cp.village or '-' }})</div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ cp.category }}</span></td>
+                    <td>
+                        <div class="fw-semibold">{{ cp.subject }}</div>
+                        <div class="small text-muted">{{ cp.message }}</div>
+                        <div class="small text-secondary mt-1">Raised: {{ cp.created_at }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if cp.status == 'Resolved' %}bg-success{% elif cp.status == 'In Progress' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                            {{ cp.status }}
+                        </span>
+                    </td>
+                    <td style="min-width: 260px;">
+                        <form method="POST" action="{{ url_for('complaints.reply', complaint_id=cp.complaint_id) }}" class="d-flex flex-column gap-1">
+                            <textarea name="admin_reply" class="form-control form-control-sm" rows="2" placeholder="Write reply to farmer...">{{ cp.admin_reply or '' }}</textarea>
+                            <div class="d-flex gap-1">
+                                <select name="status" class="form-select form-select-sm">
+                                    <option value="Open" {% if cp.status == 'Open' %}selected{% endif %}>Open</option>
+                                    <option value="In Progress" {% if cp.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                    <option value="Resolved" {% if cp.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                                </select>
+                                <button type="submit" class="btn btn-success btn-sm">Update</button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No farmer complaints found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

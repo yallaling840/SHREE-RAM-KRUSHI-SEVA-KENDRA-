@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.supplier_name }} - Purchases{% endblock %}
+{% block page_title %}Supplier Profile & Purchase History{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3">
+    <div class="row align-items-center">
+        <div class="col-md-7">
+            <h5 class="fw-bold mb-1">{{ supplier.supplier_name }} ({{ supplier.company_name or 'Independent' }})</h5>
+            <div class="text-muted small">Phone: {{ supplier.phone }} | GSTIN: {{ supplier.gst_number or 'N/A' }}</div>
+            <div class="text-muted small">{{ supplier.address or '' }}</div>
+        </div>
+        <div class="col-md-5 text-md-end mt-2 mt-md-0">
+            <div class="small text-muted">Total Purchased: <strong>₹{{ "%.2f"|format(supplier.total_purchased) }}</strong></div>
+            <div class="fs-5 fw-bold text-warning">Pending Payable: ₹{{ "%.2f"|format(supplier.pending_payment) }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3">Purchase History</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead><tr><th>Invoice No</th><th>Date</th><th>Total</th><th>Paid</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for p in purchases %}
+                <tr>
+                    <td><a href="{{ url_for('purchases.view', purchase_id=p.purchase_id) }}">{{ p.invoice_number }}</a></td>
+                    <td>{{ p.purchase_date }}</td>
+                    <td>₹{{ "%.2f"|format(p.total_amount) }}</td>
+                    <td>₹{{ "%.2f"|format(p.paid_amount) }}</td>
+                    <td><span class="badge bg-info text-dark">{{ p.payment_status }}</span></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-center text-muted">No purchases from this supplier yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

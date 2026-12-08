@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}New Purchase - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Record Supplier Purchase{% endblock %}
+
+{% block content %}
+<form method="POST" id="purchaseForm">
+    <input type="hidden" name="items_json" id="itemsJson">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card p-3">
+                <h6 class="fw-bold mb-3">Supplier & Invoice Info</h6>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Supplier *</label>
+                    <select name="supplier_id" class="form-select form-select-sm" required>
+                        <option value="">Select Supplier</option>
+                        {% for s in suppliers %}
+                        <option value="{{ s.supplier_id }}">{{ s.supplier_name }} ({{ s.company_name or 'N/A' }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Supplier Invoice No *</label>
+                    <input type="text" name="invoice_number" class="form-control form-control-sm" placeholder="e.g. SUP-2026-101" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Purchase Date *</label>
+                    <input type="date" name="purchase_date" value="{{ today_str }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Amount Paid Now (₹)</label>
+                    <input type="number" step="0.01" name="paid_amount" id="paidAmount" class="form-control form-control-sm" placeholder="Leave blank for full paid">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Notes</label>
+                    <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
+                    <span>Grand Total:</span>
+                    <span class="text-success" id="grandTotalDisplay">₹0.00</span>
+                </div>
+                <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-circle me-1"></i> Save Purchase &amp; Update Stock</button>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card p-3">
+                <h6 class="fw-bold mb-3">Add Purchased Products</h6>
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small">Product</label>
+                        <select id="prodSelect" class="form-select form-select-sm">
+                            <option value="">Select Product</option>
+                            {% for p in products %}
+                            <option value="{{ p.product_id }}" data-name="{{ p.product_name }}" data-price="{{ p.purchase_price }}">{{ p.product_name }} ({{ p.unit }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Qty</label>
+                        <input type="number" id="prodQty" class="form-control form-control-sm" value="1" min="1">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Rate (₹)</label>
+                        <input type="number" step="0.01" id="prodPrice" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Batch No</label>
+                        <input type="text" id="prodBatch" class="form-control form-control-sm" placeholder="Batch">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="addItemBtn" class="btn btn-outline-success btn-sm w-100"><i class="bi bi-plus-lg"></i> Add</button>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Mfg Date</label>
+                        <input type="date" id="prodMfg" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small">Expiry Date</label>
+                        <input type="date" id="prodExp" class="form-control form-control-sm">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Product</th><th>Batch</th><th>Exp</th><th>Qty</th><th>Rate</th><th>Subtotal</th><th></th></tr></thead>
+                        <tbody id="purchaseItemsBody">
+                            <tr><td colspan="7" class="text-center text-muted">No items added yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const purchaseItems = [];
+const prodSelect = document.getElementById('prodSelect');
+const prodPrice = document.getElementById('prodPrice');
+
+prodSelect.addEventListener('change', function () {
+    const opt = prodSelect.options[prodSelect.selectedIndex];
+    prodPrice.value = opt.dataset.price || '';
+});
+
+function renderPurchaseTable() {
+    const tbody = document.getElementById('purchaseItemsBody');
+    if (purchaseItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No items added yet.</td></tr>';
+        document.getElementById('grandTotalDisplay').textContent = '₹0.00';
+        return;
+    }
+    let total = 0;
+    tbody.innerHTML = purchaseItems.map((it, idx) => {
+        const sub = it.quantity * it.purchase_price;
+        total += sub;
+        return `<tr>
+            <td>${it.name}</td>
+            <td class="small">${it.batch_number || '-'}</td>
+            <td class="small">${it.expiry_date || '-'}</td>
+            <td>${it.quantity}</td>
+            <td>₹${it.purchase_price.toFixed(2)}</td>
+            <td class="fw-semibold">₹${sub.toFixed(2)}</td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItem(${idx})"><i class="bi bi-x"></i></button></td>
+        </tr>`;
+    }).join('');
+    document.getElementById('grandTotalDisplay').textContent = '₹' + total.toFixed(2);
+}
+
+window.removeItem = function(idx) {
+    purchaseItems.splice(idx, 1);
+    renderPurchaseTable();
+};
+
+document.getElementById('addItemBtn').addEventListener('click', function () {
+    const pid = prodSelect.value;
+    if (!pid) return alert('Select a product');
+    const opt = prodSelect.options[prodSelect.selectedIndex];
+    const qty = parseInt(document.getElementById('prodQty').value, 10);
+    const price = parseFloat(prodPrice.value);
+    if (!qty || qty <= 0 || isNaN(price)) return alert('Enter valid quantity and price');
+
+    purchaseItems.push({
+        product_id: parseInt(pid, 10),
+        name: opt.dataset.name,
+        quantity: qty,
+        purchase_price: price,
+        batch_number: document.getElementById('prodBatch').value.trim(),
+        mfg_date: document.getElementById('prodMfg').value || null,
+        expiry_date: document.getElementById('prodExp').value || null
+    });
+    renderPurchaseTable();
+});
+
+document.getElementById('purchaseForm').addEventListener('submit', function (e) {
+    if (purchaseItems.length === 0) {
+        e.preventDefault();
+        alert('Please add at least one product to the purchase.');
+        return;
+    }
+    document.getElementById('itemsJson').value = JSON.stringify(purchaseItems);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "farmer/base_farmer.html" %}
+{% block title %}My Bills & Udhar - {{ shop_settings.shop_name }}{% endblock %}
+
+{% block content %}
+<h5 class="fw-bold text-success mb-3">My Invoices &amp; Payment History</h5>
+
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3">All Invoices</h6>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Invoice No</th><th>Date</th><th>Total</th><th>Paid</th><th>Balance Due</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for s in sales %}
+                {% set due = s.total_amount - s.paid_amount %}
+                <tr>
+                    <td class="fw-semibold">{{ s.invoice_number }}</td>
+                    <td class="small">{{ s.sale_date }}</td>
+                    <td class="fw-bold">₹{{ "%.2f"|format(s.total_amount) }}</td>
+                    <td class="text-success">₹{{ "%.2f"|format(s.paid_amount) }}</td>
+                    <td class="text-danger fw-semibold">₹{{ "%.2f"|format(due if due > 0 else 0) }}</td>
+                    <td><span class="badge {% if s.payment_status == 'Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ s.payment_status }}</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('sales.invoice', sale_id=s.sale_id) }}" class="btn btn-sm btn-outline-success">View</a>
+                        <a href="{{ url_for('sales.invoice_pdf', sale_id=s.sale_id) }}" class="btn btn-sm btn-outline-danger">PDF</a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No invoices found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3">Payment History</h6>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead><tr><th>Date</th><th>Invoice</th><th>Amount Paid</th><th>Method</th><th>Ref No</th></tr></thead>
+            <tbody>
+            {% for p in payments %}
+                <tr>
+                    <td class="small">{{ p.payment_date }}</td>
+                    <td>{{ p.invoice_number }}</td>
+                    <td class="text-success fw-bold">₹{{ "%.2f"|format(p.amount) }}</td>
+                    <td>{{ p.payment_method }}</td>
+                    <td class="small text-muted">{{ p.reference_number or '-' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-3">No payment records found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Reports, Analytics &amp; Profit / Loss{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-3">
+    <form class="row g-2 align-items-end" method="GET">
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Quick Period</label>
+            <select name="period" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="daily" {% if period == 'daily' %}selected{% endif %}>Daily (Today)</option>
+                <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly (7 Days)</option>
+                <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly</option>
+                <option value="yearly" {% if period == 'yearly' %}selected{% endif %}>Yearly</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Start Date</label>
+            <input type="date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">End Date</label>
+            <input type="date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-success btn-sm w-100" type="submit"><i class="bi bi-funnel me-1"></i> Generate</button>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{{ url_for('reports.export_excel', start_date=start_date, end_date=end_date) }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+            </a>
+            <a href="{{ url_for('reports.export_pdf', start_date=start_date, end_date=end_date) }}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Net Sales</div><h5 class="fw-bold text-success mb-0">₹{{ "%.2f"|format(summary.net_sales) }}</h5></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Gross Profit (Sales - COGS)</div><h5 class="fw-bold text-primary mb-0">₹{{ "%.2f"|format(summary.gross_profit) }}</h5></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Operating Expenses</div><h5 class="fw-bold text-warning mb-0">₹{{ "%.2f"|format(summary.total_expenses) }}</h5></div></div>
+    <div class="col-md-3"><div class="card p-3"><div class="small text-muted">Net Profit</div><h5 class="fw-bold {% if summary.net_profit >= 0 %}text-success{% else %}text-danger{% endif %} mb-0">₹{{ "%.2f"|format(summary.net_profit) }}</h5></div></div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSales" type="button">Sales ({{ sales_rows|length }})</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabProdSales" type="button">Product-wise Sales</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPurchases" type="button">Purchases ({{ purchases_rows|length }})</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabStock" type="button">Stock Valuation</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabUdhar" type="button">Pending Udhar</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPayments" type="button">Payments</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabExpenses" type="button">Expenses</button></li>
+</ul>
+
+<div class="tab-content card p-3">
+    <div class="tab-pane fade show active" id="tabSales">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Subtotal</th><th>Discount</th><th>Tax</th><th>Total</th><th>Paid</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for r in sales_rows %}
+                    <tr><td>{{ r.invoice_number }}</td><td>{{ r.sdate }}</td><td>{{ r.customer_name }}</td><td>₹{{ "%.2f"|format(r.subtotal) }}</td><td>₹{{ "%.2f"|format(r.discount) }}</td><td>₹{{ "%.2f"|format(r.tax_amount) }}</td><td class="fw-bold">₹{{ "%.2f"|format(r.total_amount) }}</td><td>₹{{ "%.2f"|format(r.paid_amount) }}</td><td>{{ r.payment_status }}</td></tr>
+                {% else %}<tr><td colspan="9" class="text-center text-muted">No sales in selected range.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="tabProdSales">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Product</th><th>Category</th><th>Qty Sold</th><th>Revenue</th><th>COGS</th></tr></thead>
+                <tbody>
+                {% for r in product_sales %}
+                    <tr><td class="fw-semibold">{{ r.product_name }}</td><td>{{ r.category_name }}</td><td>{{ r.qty_sold }} {{ r.unit }}</td><td class="text-success fw-bold">₹{{ "%.2f"|format(r.revenue) }}</td><td>₹{{ "%.2f"|format(r.cogs or 0) }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-center text-muted">No product sales.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="tabPurchases">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Invoice</th><th>Date</th><th>Supplier</th><th>Total</th><th>Paid</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for r in purchases_rows %}
+                    <tr><td>{{ r.invoice_number }}</td><td>{{ r.purchase_date }}</td><td>{{ r.supplier_name }}</td><td class="fw-bold">₹{{ "%.2f"|format(r.total_amount) }}</td><td>₹{{ "%.2f"|format(r.paid_amount) }}</td><td>{{ r.payment_status }}</td></tr>
+                {% else %}<tr><td colspan="6" class="text-center text-muted">No purchases in range.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="tabStock">
+        <div class="mb-2 fw-bold text-success">Total Inventory Valuation: ₹{{ "%.2f"|format(summary.total_stock_value) }}</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Purchase Rate</th><th>Selling Rate</th><th>Stock Value</th></tr></thead>
+                <tbody>
+                {% for r in stock_rows %}
+                    <tr><td class="fw-semibold">{{ r.product_name }}</td><td>{{ r.category_name }}</td><td>{{ r.quantity }} {{ r.unit }}</td><td>₹{{ "%.2f"|format(r.purchase_price) }}</td><td>₹{{ "%.2f"|format(r.selling_price) }}</td><td class="fw-bold">₹{{ "%.2f"|format(r.stock_value) }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="tabUdhar">
+        <div class="mb-2 fw-bold text-danger">Total Pending Credit (Udhar): ₹{{ "%.2f"|format(summary.total_udhar) }}</div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Farmer</th><th>Mobile</th><th>Village</th><th>Total Billed</th><th>Paid</th><th>Pending Balance</th></tr></thead>
+                <tbody>
+                {% for r in udhar_rows %}
+                    <tr><td class="fw-semibold">{{ r.customer_name }}</td><td>{{ r.phone }}</td><td>{{ r.village or '-' }}</td><td>₹{{ "%.2f"|format(r.total_billed) }}</td><td>₹{{ "%.2f"|format(r.total_paid) }}</td><td class="text-danger fw-bold">₹{{ "%.2f"|format(r.pending_balance) }}</td></tr>
+                {% else %}<tr><td colspan="6" class="text-center text-muted">No pending credit!</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="tabPayments">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Amount</th><th>Method</th><th>Ref</th></tr></thead>
+                <tbody>
+                {% for r in payment_rows %}
+                    <tr><td>{{ r.payment_date }}</td><td>{{ r.invoice_number }}</td><td>{{ r.customer_name }}</td><td class="text-success fw-bold">₹{{ "%.2f"|format(r.amount) }}</td><td>{{ r.payment_method }}</td><td>{{ r.reference_number or '-' }}</td></tr>
+                {% else %}<tr><td colspan="6" class="text-center text-muted">No payments in range.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="tab-pane fade" id="tabExpenses">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Date</th><th>Expense</th><th>Category</th><th>Amount</th><th>Description</th></tr></thead>
+                <tbody>
+                {% for r in expense_rows %}
+                    <tr><td>{{ r.expense_date }}</td><td>{{ r.expense_name }}</td><td>{{ r.category }}</td><td class="text-danger fw-bold">₹{{ "%.2f"|format(r.amount) }}</td><td>{{ r.description or '-' }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-center text-muted">No expenses in range.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

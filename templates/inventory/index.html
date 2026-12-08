@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Inventory & Alerts - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Inventory, Batch Tracking & Alerts{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-octagon me-1"></i>Low Stock Products ({{ low_stock|length }})</h6>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Product</th><th>Available</th><th>Min Level</th></tr></thead>
+                    <tbody>
+                    {% for item in low_stock %}
+                        <tr>
+                            <td>{{ item.product_name }}</td>
+                            <td><span class="badge bg-danger">{{ item.quantity }} {{ item.unit }}</span></td>
+                            <td>{{ item.min_stock }} {{ item.unit }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="text-muted text-center">No low-stock products.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-3 h-100">
+            <h6 class="fw-bold text-warning mb-2"><i class="bi bi-calendar-x me-1"></i>Expiring / Expired Batches (Next {{ alert_days }} Days)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Product</th><th>Batch</th><th>Qty</th><th>Expiry</th></tr></thead>
+                    <tbody>
+                    {% for b in expiring_batches %}
+                        <tr>
+                            <td>{{ b.product_name }}</td>
+                            <td>{{ b.batch_number }}</td>
+                            <td>{{ b.quantity }} {{ b.unit }}</td>
+                            <td>
+                                {% if b.expiry_date < today_str %}
+                                <span class="badge bg-danger">Expired ({{ b.expiry_date }})</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">{{ b.expiry_date }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4" class="text-muted text-center">No expiring batches.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if session.get('role') == 'admin' %}
+<div class="card p-3 mb-4">
+    <h6 class="fw-bold mb-3">Physical Stock Verification / Adjustment</h6>
+    <form method="POST" action="{{ url_for('inventory.adjust') }}" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Product</label>
+            <select name="product_id" class="form-select form-select-sm" required>
+                <option value="">Select Product</option>
+                {% for p in products %}
+                <option value="{{ p.product_id }}">{{ p.product_name }} (Current: {{ p.quantity }} {{ p.unit }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Adjustment (+/-)</label>
+            <input type="number" name="adjustment_qty" class="form-control form-control-sm" placeholder="e.g. -2 or 5" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Remarks</label>
+            <input type="text" name="remarks" class="form-control form-control-sm" placeholder="Reason (damage, physical count, etc.)">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-success btn-sm w-100">Apply Adjustment</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card p-3">
+    <h6 class="fw-bold mb-3">Recent Stock Movements</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty Change</th><th>Remarks</th><th>By</th></tr></thead>
+            <tbody>
+            {% for m in movements %}
+                <tr>
+                    <td class="small">{{ m.movement_date }}</td>
+                    <td class="fw-semibold">{{ m.product_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ m.movement_type }}</span></td>
+                    <td class="fw-bold {% if m.quantity > 0 %}text-success{% else %}text-danger{% endif %}">
+                        {{ '+' if m.quantity > 0 else '' }}{{ m.quantity }} {{ m.unit }}
+                    </td>
+                    <td class="small text-muted">{{ m.remarks or '-' }}</td>
+                    <td class="small">{{ m.username or 'system' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-center text-muted">No stock movements recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

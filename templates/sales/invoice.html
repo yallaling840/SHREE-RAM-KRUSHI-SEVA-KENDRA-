@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ sale.invoice_number }}{% endblock %}
+{% block page_title %}Sales Invoice{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end gap-2 mb-3 no-print">
+    <a href="{{ url_for('sales.invoice_pdf', sale_id=sale.sale_id) }}" class="btn btn-danger btn-sm"><i class="bi bi-file-earmark-pdf me-1"></i> Download PDF</a>
+    <button onclick="window.print()" class="btn btn-success btn-sm"><i class="bi bi-printer me-1"></i> Print Invoice</button>
+    {% if session.get('role') == 'farmer' %}
+    <a href="{{ url_for('farmer.invoices') }}" class="btn btn-outline-success btn-sm">Back to My Bills</a>
+    {% else %}
+    <a href="{{ url_for('sales.new') }}" class="btn btn-outline-success btn-sm"><i class="bi bi-plus-lg me-1"></i> New Bill</a>
+    {% endif %}
+</div>
+
+<div class="card p-4 mb-4">
+    <div class="text-center border-bottom pb-3 mb-3">
+        <h4 class="fw-bold text-success mb-0">{{ settings.shop_name }}</h4>
+        <div class="small text-muted">{{ settings.tagline }}</div>
+        <div class="small">{{ settings.address }} | Phone: {{ settings.phone }} | GSTIN: {{ settings.gst_number or 'N/A' }}</div>
+        <div class="badge bg-success mt-2">AGRICULTURAL PRODUCTS SALES INVOICE</div>
+    </div>
+
+    <div class="row mb-3 small">
+        <div class="col-6">
+            <div><strong>Customer:</strong> {{ sale.customer_name }}</div>
+            <div><strong>Mobile:</strong> {{ sale.customer_phone }}</div>
+            <div><strong>Village:</strong> {{ sale.village or '-' }}</div>
+        </div>
+        <div class="col-6 text-end">
+            <div><strong>Invoice No:</strong> {{ sale.invoice_number }}</div>
+            <div><strong>Date:</strong> {{ sale.sale_date }}</div>
+            <div><strong>Payment:</strong> {{ sale.payment_method }} ({{ sale.payment_status }})</div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Price</th>
+                    <th class="text-end">GST %</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for it in items %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ it.product_name }} <small class="text-muted">({{ it.company_name or '' }})</small></td>
+                    <td class="text-end">{{ it.quantity }} {{ it.unit }}</td>
+                    <td class="text-end">₹{{ "%.2f"|format(it.selling_price) }}</td>
+                    <td class="text-end">{{ "%.1f"|format(it.gst_rate) }}%</td>
+                    <td class="text-end fw-semibold">₹{{ "%.2f"|format(it.subtotal) }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><td colspan="5" class="text-end">Subtotal</td><td class="text-end">₹{{ "%.2f"|format(sale.subtotal) }}</td></tr>
+                <tr><td colspan="5" class="text-end">Discount</td><td class="text-end">- ₹{{ "%.2f"|format(sale.discount) }}</td></tr>
+                <tr><td colspan="5" class="text-end">Tax (GST)</td><td class="text-end">₹{{ "%.2f"|format(sale.tax_amount) }}</td></tr>
+                <tr class="table-success fw-bold fs-6"><td colspan="5" class="text-end">Grand Total</td><td class="text-end">₹{{ "%.2f"|format(sale.total_amount) }}</td></tr>
+                <tr><td colspan="5" class="text-end">Amount Paid</td><td class="text-end text-success fw-semibold">₹{{ "%.2f"|format(sale.paid_amount) }}</td></tr>
+                {% set bal = sale.total_amount - sale.paid_amount %}
+                <tr><td colspan="5" class="text-end">Pending Balance (Udhar)</td><td class="text-end text-danger fw-bold">₹{{ "%.2f"|format(bal if bal > 0 else 0) }}</td></tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="text-center small text-muted mt-3">Thank you for your purchase! Visit again.</div>
+</div>
+
+{% if session.get('role') != 'farmer' %}
+<div class="card p-3 no-print">
+    <h6 class="fw-bold mb-2">Process Sales Return</h6>
+    <form method="POST" action="{{ url_for('sales.return_item', sale_id=sale.sale_id) }}" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small">Product</label>
+            <select name="product_id" class="form-select form-select-sm" required>
+                {% for it in items %}
+                <option value="{{ it.product_id }}">{{ it.product_name }} (Sold: {{ it.quantity }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Return Qty</label>
+            <input type="number" name="quantity" class="form-control form-control-sm" min="1" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Reason</label>
+            <input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason for return">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Return Item</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

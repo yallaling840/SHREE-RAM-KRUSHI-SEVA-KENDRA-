@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Sales & Invoices - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Sales & Billing History{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form class="d-flex gap-2" method="GET">
+        <input type="text" name="search" value="{{ search }}" class="form-control form-control-sm" placeholder="Search invoice, farmer, mobile...">
+        <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+    <a href="{{ url_for('sales.new') }}" class="btn btn-success btn-sm"><i class="bi bi-plus-lg me-1"></i> Create New Bill</a>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Invoice No</th>
+                    <th>Date</th>
+                    <th>Farmer / Customer</th>
+                    <th>Method</th>
+                    <th>Total</th>
+                    <th>Paid</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for s in sales %}
+                <tr>
+                    <td class="fw-semibold">{{ s.invoice_number }}</td>
+                    <td class="small">{{ s.sale_date }}</td>
+                    <td>{{ s.customer_name }} <small class="text-muted">({{ s.village or s.customer_phone }})</small></td>
+                    <td>{{ s.payment_method }}</td>
+                    <td class="fw-bold">₹{{ "%.2f"|format(s.total_amount) }}</td>
+                    <td>₹{{ "%.2f"|format(s.paid_amount) }}</td>
+                    <td>
+                        <span class="badge {% if s.payment_status == 'Paid' %}bg-success{% elif s.payment_status == 'Partial' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                            {{ s.payment_status }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('sales.invoice', sale_id=s.sale_id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-receipt"></i> View</a>
+                        <a href="{{ url_for('sales.invoice_pdf', sale_id=s.sale_id) }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No sales recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

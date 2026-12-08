@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Payment Receipt #{{ payment.payment_id }}{% endblock %}
+{% block page_title %}Payment Receipt{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3 no-print">
+    <button onclick="window.print()" class="btn btn-success btn-sm"><i class="bi bi-printer me-1"></i> Print Receipt</button>
+</div>
+
+<div class="card p-4 mx-auto" style="max-width: 600px;">
+    <div class="text-center border-bottom pb-3 mb-3">
+        <h5 class="fw-bold text-success mb-0">{{ settings.shop_name }}</h5>
+        <div class="small text-muted">{{ settings.address }} | {{ settings.phone }}</div>
+        <div class="badge bg-success mt-2">PAYMENT RECEIPT</div>
+    </div>
+    <table class="table table-sm table-borderless">
+        <tr><th>Receipt No:</th><td>{{ payment.reference_number or ('RCPT-' ~ payment.payment_id) }}</td></tr>
+        <tr><th>Date:</th><td>{{ payment.payment_date }}</td></tr>
+        <tr><th>Received From:</th><td>{{ payment.customer_name }} ({{ payment.phone }})</td></tr>
+        <tr><th>Against Invoice:</th><td>{{ payment.invoice_number }}</td></tr>
+        <tr><th>Payment Method:</th><td>{{ payment.payment_method }}</td></tr>
+        <tr><th>Amount Received:</th><td class="fs-5 fw-bold text-success">₹{{ "%.2f"|format(payment.amount) }}</td></tr>
+        <tr><th>Remaining Invoice Balance:</th><td class="fw-bold text-danger">₹{{ "%.2f"|format(payment.total_amount - payment.paid_amount) }}</td></tr>
+    </table>
+    <div class="text-center small text-muted mt-3">Thank you for your payment!</div>
+</div>
+{% endblock %}

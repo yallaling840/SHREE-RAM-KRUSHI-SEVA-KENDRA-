@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Categories - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Category Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form class="d-flex gap-2" method="GET">
+        <input type="text" name="search" value="{{ search }}" class="form-control form-control-sm" placeholder="Search categories...">
+        <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+    {% if session.get('role') == 'admin' %}
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Category
+    </button>
+    {% endif %}
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Category Name</th>
+                    <th>Description</th>
+                    <th>Products</th>
+                    {% if session.get('role') == 'admin' %}<th class="text-end">Actions</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+            {% for c in categories %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td class="fw-semibold">{{ c.category_name }}</td>
+                    <td class="text-muted small">{{ c.description or '-' }}</td>
+                    <td><span class="badge bg-success bg-opacity-10 text-success">{{ c.product_count }} items</span></td>
+                    {% if session.get('role') == 'admin' %}
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCat{{ c.category_id }}">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <form method="POST" action="{{ url_for('categories.delete', category_id=c.category_id) }}" class="d-inline" onsubmit="return confirm('Deactivate this category?');">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+
+                {% if session.get('role') == 'admin' %}
+                <div class="modal fade" id="editCat{{ c.category_id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form method="POST" action="{{ url_for('categories.edit', category_id=c.category_id) }}" class="modal-content">
+                            <div class="modal-header"><h6 class="modal-title">Edit Category</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Category Name</label>
+                                    <input type="text" name="category_name" value="{{ c.category_name }}" class="form-control" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Description</label>
+                                    <textarea name="description" class="form-control" rows="2">{{ c.description or '' }}</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" class="btn btn-success btn-sm">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No categories found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if session.get('role') == 'admin' %}
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('categories.add') }}" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Add New Category</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Category Name</label>
+                    <input type="text" name="category_name" class="form-control" placeholder="e.g. Micronutrients" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-success btn-sm">Add Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

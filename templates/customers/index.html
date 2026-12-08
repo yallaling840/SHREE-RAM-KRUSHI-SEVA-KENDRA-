@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Farmers / Customers - {{ shop_settings.shop_name }}{% endblock %}
+{% block page_title %}Customer / Farmer Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form class="d-flex gap-2" method="GET">
+        <input type="text" name="search" value="{{ search }}" class="form-control form-control-sm" placeholder="Search name, mobile, village...">
+        <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+        <i class="bi bi-person-plus me-1"></i> Add Farmer / Customer
+    </button>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Farmer Name</th>
+                    <th>Mobile</th>
+                    <th>Village</th>
+                    <th>Total Purchases</th>
+                    <th>Pending Udhar</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for c in customers %}
+                <tr>
+                    <td class="fw-semibold">{{ c.customer_name }}</td>
+                    <td>{{ c.phone }}</td>
+                    <td>{{ c.village or '-' }}</td>
+                    <td>₹{{ "%.2f"|format(c.total_purchases) }}</td>
+                    <td>
+                        {% if c.pending_balance > 0 %}
+                        <span class="badge bg-danger">₹{{ "%.2f"|format(c.pending_balance) }}</span>
+                        {% else %}
+                        <span class="badge bg-success">Settled</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('customers.view', customer_id=c.customer_id) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-eye"></i> Ledger</a>
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCust{{ c.customer_id }}"><i class="bi bi-pencil"></i></button>
+                    </td>
+                </tr>
+
+                <div class="modal fade" id="editCust{{ c.customer_id }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <form method="POST" action="{{ url_for('customers.edit', customer_id=c.customer_id) }}" class="modal-content">
+                            <div class="modal-header"><h6 class="modal-title">Edit Customer</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                            <div class="modal-body">
+                                <div class="mb-2"><label class="form-label">Name *</label><input type="text" name="customer_name" value="{{ c.customer_name }}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label">Mobile *</label><input type="text" name="phone" value="{{ c.phone }}" class="form-control" required></div>
+                                <div class="mb-2"><label class="form-label">Village</label><input type="text" name="village" value="{{ c.village or '' }}" class="form-control"></div>
+                                <div class="mb-2"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2">{{ c.address or '' }}</textarea></div>
+                            </div>
+                            <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Update</button></div>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No customers found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{{ url_for('customers.add') }}" class="modal-content">
+            <div class="modal-header"><h6 class="modal-title">Add Farmer / Customer</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-2"><label class="form-label">Farmer Name *</label><input type="text" name="customer_name" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Mobile Number *</label><input type="text" name="phone" class="form-control" required></div>
+                <div class="mb-2"><label class="form-label">Village</label><input type="text" name="village" class="form-control"></div>
+                <div class="mb-2"><label class="form-label">Address</label><textarea name="address" class="form-control" rows="2"></textarea></div>
+                <div class="mb-2"><label class="form-label">Email (optional)</label><input type="email" name="email" class="form-control"></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-success btn-sm">Save Customer</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}
