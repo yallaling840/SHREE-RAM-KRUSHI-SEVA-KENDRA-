@@ -315,7 +315,7 @@ CREATE TABLE IF NOT EXISTS returns (
 
 CREATE TABLE IF NOT EXISTS shop_settings (
     setting_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    shop_name VARCHAR(200) NOT NULL DEFAULT 'Shri Daneshwari Agro Kendra',
+    shop_name VARCHAR(200) NOT NULL DEFAULT 'SHREE RAM KRUSHI SEVA KENDRA',
     tagline VARCHAR(255) DEFAULT 'Complete Agricultural Inputs & Solutions',
     address TEXT,
     phone VARCHAR(30),
@@ -540,7 +540,7 @@ def seed_initial_data(conn):
            (shop_name, tagline, address, phone, email, gst_number, invoice_prefix, default_gst_rate, expiry_alert_days)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
-            "Shri Daneshwari Agro Kendra",
+            "SHREE RAM KRUSHI SEVA KENDRA",
             "Quality Seeds, Fertilizers & Crop Protection",
             "Beeralingeshwar Near Temple, Kanameshwar - 585325, Tq: Yadrami, Dist: Kalaburgi",
             "+91 9880582197",

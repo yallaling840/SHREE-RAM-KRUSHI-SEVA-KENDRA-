@@ -1,4 +1,4 @@
-# Shri Daneshwari Agro Kendra Management System
+# SHREE RAM KRUSHI SEVA KENDRA Management System
 
 A complete full-stack web application built with **Python Flask**, **Bootstrap 5**, and **MySQL / SQLite** to digitize and simplify the daily operations of an agricultural retail shop.
 

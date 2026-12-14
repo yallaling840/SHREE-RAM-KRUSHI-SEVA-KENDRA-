@@ -148,7 +148,7 @@ def invoice_pdf(sale_id):
     ]))
     elements.append(t)
     elements.append(Spacer(1, 10 * mm))
-    elements.append(Paragraph("Thank you for shopping with Shri Daneshwari Agro Kendra!", styles["Normal"]))
+    elements.append(Paragraph(f"Thank you for shopping with {settings['shop_name']}!", styles["Normal"]))
 
     doc.build(elements)
     buffer.seek(0)

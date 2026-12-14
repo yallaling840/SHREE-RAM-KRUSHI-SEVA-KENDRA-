@@ -79,7 +79,7 @@ def get_shop_settings():
     row = db.execute("SELECT * FROM shop_settings ORDER BY setting_id ASC LIMIT 1").fetchone()
     if not row:
         return {
-            "shop_name": "Shri Daneshwari Agro Kendra",
+            "shop_name": "SHREE RAM KRUSHI SEVA KENDRA",
             "tagline": "Quality Seeds, Fertilizers & Crop Protection",
             "address": "Beeralingeshwar Near Temple, Kanameshwar - 585325, Tq: Yadrami, Dist: Kalaburgi",
             "phone": "+91 9880582197",

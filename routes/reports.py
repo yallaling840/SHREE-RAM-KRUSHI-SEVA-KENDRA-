@@ -160,7 +160,7 @@ def export_excel():
     wb = Workbook()
     ws_sum = wb.active
     ws_sum.title = "Profit & Loss"
-    ws_sum.append(["Shri Daneshwari Agro Kendra - Business Report", f"{start_date} to {end_date}"])
+    ws_sum.append(["SHREE RAM KRUSHI SEVA KENDRA - Business Report", f"{start_date} to {end_date}"])
     ws_sum.append([])
     for k, v in data["summary"].items():
         ws_sum.append([k.replace("_", " ").title(), round(v, 2)])

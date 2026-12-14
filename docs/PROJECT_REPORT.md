@@ -1,7 +1,7 @@
-# Shri Daneshwari Agro Kendra Management System — Complete Project Report
+# SHREE RAM KRUSHI SEVA KENDRA Management System — Complete Project Report
 
 ## Chapter 1: Introduction
-The **Shri Daneshwari Agro Kendra Management System** is a full-stack web application designed to digitize and simplify the daily business operations of an agricultural retail shop. It replaces manual registers and paper billing with a centralized web platform for managing fertilizers, seeds, pesticides, herbicides, agricultural equipment, batch-wise inventory, supplier purchases, farmer billing, Udhar (credit) ledgers, shop expenses, and financial reports.
+The **SHREE RAM KRUSHI SEVA KENDRA Management System** is a full-stack web application designed to digitize and simplify the daily business operations of an agricultural retail shop. It replaces manual registers and paper billing with a centralized web platform for managing fertilizers, seeds, pesticides, herbicides, agricultural equipment, batch-wise inventory, supplier purchases, farmer billing, Udhar (credit) ledgers, shop expenses, and financial reports.
 
 ## Chapter 2: Existing System
 Traditional agricultural shops maintain daily records in physical notebooks and paper bill books. This leads to:
@@ -53,7 +53,7 @@ erDiagram
 ### Level 0 DFD (Context Diagram)
 ```mermaid
 flowchart LR
-    A[Admin / Shop Owner] -->|Manage Products, Purchases, Reports| S((Shri Daneshwari Agro Kendra System))
+    A[Admin / Shop Owner] -->|Manage Products, Purchases, Reports| S((SHREE RAM KRUSHI SEVA KENDRA System))
     B[Staff] -->|Billing, Payments, Customers| S
     C[Customer / Farmer] -->|Orders & Payments| B
     S -->|Invoices, Receipts, Alerts| A

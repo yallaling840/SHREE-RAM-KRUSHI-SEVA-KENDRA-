@@ -1,4 +1,4 @@
--- Shri Daneshwari Agro Kendra Management System
+-- SHREE RAM KRUSHI SEVA KENDRA Management System
 -- MySQL 8.0+ Database Schema
 
 CREATE DATABASE IF NOT EXISTS shri_daneshwari_agro_kendra
@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS returns (
 -- 14. Shop Settings Table
 CREATE TABLE IF NOT EXISTS shop_settings (
     setting_id INT AUTO_INCREMENT PRIMARY KEY,
-    shop_name VARCHAR(200) NOT NULL DEFAULT 'Shri Daneshwari Agro Kendra',
+    shop_name VARCHAR(200) NOT NULL DEFAULT 'SHREE RAM KRUSHI SEVA KENDRA',
     tagline VARCHAR(255) DEFAULT 'Complete Agricultural Inputs & Solutions',
     address TEXT,
     phone VARCHAR(30),

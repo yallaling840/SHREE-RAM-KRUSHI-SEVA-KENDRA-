@@ -59,7 +59,7 @@ def create_app(test_config=None):
                 "SELECT COUNT(*) AS cnt FROM complaints WHERE status != 'Resolved'"
             ).fetchone()["cnt"]
         except Exception:
-            settings = {"shop_name": "Shri Daneshwari Agro Kendra"}
+            settings = {"shop_name": "SHREE RAM KRUSHI SEVA KENDRA"}
             low_count = 0
             exp_count = 0
             open_complaints = 0
